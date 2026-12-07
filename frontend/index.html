@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crudo Brent (BZ=F) — Seguimiento y Tendencia</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <!-- Bloque 1: Tarjeta superior con precio actual, variación diaria y modo oscuro -->
+    <section class="card summary-card" aria-label="Cotización actual del Crudo Brent">
+      <div class="summary-main">
+        <div class="summary-identity">
+          <div class="eyebrow-row">
+            <span class="symbol-tag">FUTUROS BRENT · BZ=F</span>
+            <span id="live-indicator" class="live-pill hidden" aria-live="polite">
+              <span class="live-dot" aria-hidden="true"></span>
+              En vivo
+            </span>
+          </div>
+          <h1 class="title">Crudo Brent</h1>
+          <p class="subtitle">Referencia internacional · USD por barril</p>
+        </div>
+
+        <div class="summary-right">
+          <button
+            type="button"
+            id="theme-toggle"
+            class="theme-toggle"
+            aria-pressed="false"
+            title="Cambiar entre modo claro y modo oscuro"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+            <span id="theme-label">Modo oscuro</span>
+          </button>
+
+          <div class="summary-quote">
+            <div class="price-row">
+              <span id="current-price" class="current-price">--.--</span>
+              <span class="currency">USD</span>
+            </div>
+            <div id="change-badge" class="change-badge neutral" aria-live="polite">
+              <span id="change-arrow" aria-hidden="true">●</span>
+              <span id="change-text">Cargando variación...</span>
+            </div>
+            <span class="change-period-note">Variación diaria (respecto al cierre anterior)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-meta">
+        <span id="previous-close">Cierre anterior: --</span>
+        <span id="updated-at">Última actualización: --</span>
+      </div>
+    </section>
+
+    <!-- Bloque 2: Barra de rangos temporales -->
+    <section class="card ranges-card" aria-label="Selector de período">
+      <div id="range-buttons" class="range-buttons" role="group" aria-label="Rango de tiempo">
+        <button type="button" class="range-btn" data-range="live">Tiempo real</button>
+        <button type="button" class="range-btn" data-range="15m">15m</button>
+        <button type="button" class="range-btn" data-range="1h">1h</button>
+        <button type="button" class="range-btn" data-range="12h">12h</button>
+        <button type="button" class="range-btn" data-range="1d">1d</button>
+        <button type="button" class="range-btn" data-range="7d">7d</button>
+        <button type="button" class="range-btn active" data-range="30d">30d</button>
+        <button type="button" class="range-btn" data-range="90d">90d</button>
+        <button type="button" class="range-btn" data-range="180d">180d</button>
+        <button type="button" class="range-btn" data-range="1y">1a</button>
+        <button type="button" class="range-btn" data-range="5y">5a</button>
+        <button type="button" class="range-btn" data-range="max">Máx</button>
+      </div>
+    </section>
+
+    <!-- Bloque 3: Gráfico principal + interruptores + barra de herramientas -->
+    <section class="card chart-card" aria-label="Gráfico histórico, tendencia, proyección y herramientas">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <h2 id="chart-heading" class="chart-heading">Evolución — Últimos 30 días</h2>
+          <span id="loading-indicator" class="loading-indicator hidden" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            Actualizando...
+          </span>
+        </div>
+
+        <div class="toggles-group">
+          <label class="toggle-control" for="toggle-trend">
+            <input type="checkbox" id="toggle-trend" checked />
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-label">Ver tendencia</span>
+          </label>
+
+          <label class="toggle-control" for="toggle-forecast">
+            <input type="checkbox" id="toggle-forecast" checked />
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-label">Ver proyección</span>
+          </label>
+
+          <button
+            type="button"
+            id="toolbar-toggle-btn"
+            class="toolbar-toggle-btn"
+            aria-expanded="false"
+            aria-controls="chart-tools-panel"
+          >
+            <span aria-hidden="true">🛠️</span>
+            <span id="toolbar-toggle-label">Herramientas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de herramientas desplegable del gráfico -->
+      <div id="chart-tools-panel" class="chart-tools-panel hidden">
+        <div class="chart-toolbar" role="toolbar" aria-label="Herramientas del gráfico">
+          <div class="toolbar-group" id="tool-buttons">
+            <button type="button" class="tool-btn active" data-tool="pan" title="Arrastrar para mover el gráfico y usar rueda para zoom">
+              <span aria-hidden="true">✋</span>
+              <span>Mover / Zoom</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="measure" title="Medir variación en dólares y porcentaje entre dos puntos">
+              <span aria-hidden="true">📏</span>
+              <span>Medir %</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="line" title="Dibujar línea recta entre dos puntos">
+              <span aria-hidden="true">╱</span>
+              <span>Línea</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="note" title="Agregar un comentario en un punto del gráfico">
+              <span aria-hidden="true">💬</span>
+              <span>Anotar</span>
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" id="zoom-in-btn" class="action-btn" title="Acercar gráfico">＋</button>
+            <button type="button" id="zoom-out-btn" class="action-btn" title="Alejar gráfico">－</button>
+            <button type="button" id="reset-view-btn" class="action-btn" title="Volver al encuadre original">Restablecer vista</button>
+            <button type="button" id="undo-draw-btn" class="action-btn" title="Deshacer el último dibujo o nota">Deshacer</button>
+            <button type="button" id="clear-draw-btn" class="action-btn action-danger" title="Borrar todas las líneas, mediciones y notas">Limpiar</button>
+          </div>
+        </div>
+
+        <p id="tool-hint" class="tool-hint">
+          Arrastra el gráfico en cualquier dirección para moverte; usa la rueda del ratón o ＋/－ para hacer zoom (doble clic para restablecer).
+        </p>
+      </div>
+
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <div class="error-message-wrap">
+          <strong>No se pudieron cargar los datos en este momento.</strong>
+          <span id="error-detail">Verifica que el servidor esté encendido e intenta nuevamente.</span>
+        </div>
+        <button type="button" id="retry-btn" class="retry-btn">Reintentar</button>
+      </div>
+
+      <div class="chart-wrapper">
+        <canvas id="brent-chart" aria-label="Gráfico interactivo de precios del Crudo Brent"></canvas>
+
+        <!-- Cuadro flotante simple para escribir anotaciones -->
+        <form id="note-popover" class="note-popover hidden" autocomplete="off">
+          <label for="note-input" class="note-popover-title">Agregar comentario en el gráfico</label>
+          <input
+            type="text"
+            id="note-input"
+            class="note-input"
+            maxlength="80"
+            placeholder="Ej.: Decisión OPEP+ o nivel de soporte"
+          />
+          <div class="note-popover-actions">
+            <button type="button" id="note-cancel-btn" class="action-btn">Cancelar</button>
+            <button type="submit" class="note-save-btn">Guardar nota</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="chart-legend-note">
+        <span><i class="swatch swatch-price"></i> Precio Brent</span>
+        <span id="legend-trend"><i class="swatch swatch-trend"></i> Tendencia suave</span>
+        <span id="legend-forecast"><i class="swatch swatch-forecast"></i> Proyección estadística (referencial)</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
