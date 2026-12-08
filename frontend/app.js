@@ -186,8 +186,35 @@
     });
   }
 
+  function parseUtcOrLocalTimestamp(rawTimestamp) {
+    if (!rawTimestamp) return null;
+    const iso = rawTimestamp.includes("T") ? rawTimestamp : rawTimestamp.replace(" ", "T");
+    const parsed = new Date(iso);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
   function formatAxisLabel(rawTimestamp, rangeKey) {
     if (!rawTimestamp) return "";
+
+    if (INTRADAY_RANGES.has(rangeKey) && rawTimestamp.endsWith("Z")) {
+      const parsed = parseUtcOrLocalTimestamp(rawTimestamp);
+      if (parsed) {
+        const hhmm = parsed.toLocaleTimeString("es-AR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+        if (rangeKey === "7d") {
+          const ddmm = parsed.toLocaleDateString("es-AR", {
+            day: "2-digit",
+            month: "2-digit",
+          });
+          return `${ddmm} ${hhmm}`;
+        }
+        return hhmm;
+      }
+    }
+
     const [datePart, timePart = "00:00"] = rawTimestamp.split(" ");
     const [year, month, day] = datePart.split("-");
     if (!year || !month || !day) return rawTimestamp;
@@ -201,6 +228,24 @@
     }
 
     return `${day}/${month}/${year.slice(2)}`;
+  }
+
+  function formatTooltipTimestamp(rawTimestamp, rangeKey) {
+    if (!rawTimestamp) return "";
+    if (INTRADAY_RANGES.has(rangeKey) && rawTimestamp.endsWith("Z")) {
+      const parsed = parseUtcOrLocalTimestamp(rawTimestamp);
+      if (parsed) {
+        return parsed.toLocaleString("es-AR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      }
+    }
+    return rawTimestamp.replace(" 00:00", "");
   }
 
   function getDrawingsForRange(rangeKey = state.range) {
@@ -279,11 +324,11 @@
     const tsStart = timestamps[Math.min(idx1, idx2)];
     const tsEnd = timestamps[Math.max(idx1, idx2)];
 
-    const parsedStart = new Date(tsStart.replace(" ", "T"));
-    const parsedEnd = new Date(tsEnd.replace(" ", "T"));
+    const parsedStart = parseUtcOrLocalTimestamp(tsStart);
+    const parsedEnd = parseUtcOrLocalTimestamp(tsEnd);
     let durationLabel = `${Math.abs(idx2 - idx1)} pts`;
 
-    if (!Number.isNaN(parsedStart.getTime()) && !Number.isNaN(parsedEnd.getTime())) {
+    if (parsedStart && parsedEnd) {
       const diffMinutes = Math.max(0, Math.round((parsedEnd - parsedStart) / 60_000));
       if (diffMinutes < 60) {
         durationLabel = `${diffMinutes} min`;
@@ -704,7 +749,7 @@
               title: (items) => {
                 if (!items.length) return "";
                 const idx = Math.round(items[0].parsed.x);
-                return state.rawTimestamps[idx] || "";
+                return formatTooltipTimestamp(state.rawTimestamps[idx], data.range);
               },
               label: (item) => `${item.dataset.label}: ${formatUsd(item.parsed.y)} USD`,
             },
