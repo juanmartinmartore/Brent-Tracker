@@ -79,7 +79,7 @@ def compute_short_term_forecast(
 
     last_price = float(prices[-1])
     step_delta = _infer_step_delta(timestamps, is_intraday=is_intraday)
-    fmt = "%Y-%m-%d %H:%M" if is_intraday else "%Y-%m-%d 00:00"
+    fmt = "%Y-%m-%dT%H:%M:%SZ" if is_intraday else "%Y-%m-%d 00:00"
 
     forecast: list[dict[str, float | str]] = []
     cursor_ts = timestamps[-1]
@@ -104,7 +104,7 @@ def build_series_and_forecast(
 ) -> tuple[list[dict[str, float | str]], list[dict[str, float | str]]]:
     """Combina serie histórica con tendencia suavizada y proyección opcional."""
     trends = compute_smooth_trend(prices)
-    fmt = "%Y-%m-%d %H:%M" if is_intraday else "%Y-%m-%d 00:00"
+    fmt = "%Y-%m-%dT%H:%M:%SZ" if is_intraday else "%Y-%m-%d 00:00"
 
     series = [
         {
